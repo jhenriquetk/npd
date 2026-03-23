@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NP Fotos">
+<meta name="theme-color" content="#4f8ef7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Nova Premier — Buscador de Fotos</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0d0f14;--surface:#161a23;--surface2:#1e2330;--border:#2a3045;
+  --accent:#4f8ef7;--accent2:#f74f8e;--green:#2ecc71;--red:#e74c3c;
+  --yellow:#f39c12;--text:#e8eaf0;--muted:#6b7694;--radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* HEADER */
+header{padding:16px 28px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100}
+.logo{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+header h1{font-family:'Syne',sans-serif;font-size:17px;font-weight:800}
+header h1 span{color:var(--muted);font-size:12px;font-weight:400;margin-left:6px}
+.header-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.view-toggle{display:flex;background:var(--surface2);border-radius:8px;padding:3px;gap:2px}
+.view-btn{padding:6px 10px;border:none;background:transparent;color:var(--muted);border-radius:6px;cursor:pointer;font-size:14px;transition:all .15s}
+.view-btn.active{background:var(--border);color:var(--text)}
+
+/* TABS */
+.tabs{display:flex;gap:2px;padding:16px 28px 0;border-bottom:1px solid var(--border);background:var(--surface)}
+.tab{padding:10px 20px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:none;transition:all .18s;display:flex;align-items:center;gap:7px}
+.tab:hover{color:var(--text);background:var(--surface2)}
+.tab.active{color:var(--text);background:var(--bg);border-color:var(--border);border-bottom-color:var(--bg);position:relative;bottom:-1px}
+.dot{width:7px;height:7px;border-radius:50%}
+
+.content{padding:24px 28px;max-width:1300px;margin:0 auto}
+.panel{display:none}.panel.active{display:block}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-bottom:16px}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:5px}
+.card-sub{color:var(--muted);font-size:12px;margin-bottom:18px}
+
+/* DROP ZONE */
+.drop-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:36px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:rgba(79,142,247,.05)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.drop-icon{font-size:36px;margin-bottom:10px}
+.drop-zone h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:4px}
+.drop-zone p{color:var(--muted);font-size:12px}
+.file-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.3);color:var(--green);padding:6px 14px;border-radius:99px;font-size:12px;font-weight:500;margin-top:10px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 20px;border-radius:8px;border:none;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s;letter-spacing:.2px;text-decoration:none;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#3a7ee0;transform:translateY(-1px)}
+.btn-success{background:var(--green);color:#fff}.btn-success:hover{background:#27b560}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{background:#c0392b}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-ghost{background:transparent;color:var(--muted);border:none}.btn-ghost:hover{color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search-bar{flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border-color .18s}
+.search-bar:focus{border-color:var(--accent)}
+.search-bar::placeholder{color:var(--muted)}
+.filter-sel{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;cursor:pointer}
+
+/* STATS */
+.stats{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;flex:1;min-width:100px}
+.stat-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+.stat-lbl{color:var(--muted);font-size:10px;margin-top:1px;text-transform:uppercase;letter-spacing:.5px}
+.v-blue{color:var(--accent)}.v-green{color:var(--green)}.v-red{color:var(--red)}.v-yellow{color:var(--yellow)}.v-purple{color:#a78bfa}
+
+/* PROGRESS */
+.prog-wrap{background:var(--surface2);border-radius:99px;height:6px;overflow:hidden;margin:12px 0 3px}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .3s}
+.prog-label{font-size:11px;color:var(--muted);margin-bottom:12px}
+
+/* MAP INFO */
+.map-info{background:rgba(79,142,247,.08);border:1px solid rgba(79,142,247,.2);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--muted);margin-bottom:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.map-info span{display:flex;align-items:center;gap:5px}
+.map-info strong{color:var(--text)}
+
+/* TABLE VIEW */
+.tbl-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--surface2);padding:10px 14px;text-align:left;font-family:'Syne',sans-serif;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+thead th:hover{color:var(--text)}
+thead th .sort-icon{margin-left:4px;opacity:.4}
+thead th.sorted .sort-icon{opacity:1;color:var(--accent)}
+tbody td{padding:8px 14px;border-bottom:1px solid rgba(42,48,69,.4);font-size:12px;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(79,142,247,.03)}
+.td-ref{font-family:'Syne',sans-serif;font-weight:700;font-size:11px;color:var(--accent)}
+.td-desc{max-width:320px;color:var(--muted);font-size:11px}
+.td-img{width:82px;text-align:center}
+.td-img img{width:64px;height:54px;object-fit:contain;border-radius:5px;border:1px solid var(--border);background:var(--surface2)}
+.no-img{width:64px;height:54px;border-radius:5px;border:1px dashed var(--border);background:var(--surface2);display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;cursor:pointer}
+.no-img:hover{border-color:var(--accent);color:var(--accent)}
+.td-cx input{width:70px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-family:'Syne',sans-serif;font-weight:700;font-size:12px;text-align:center;outline:none}
+.td-cx input:focus{border-color:var(--accent)}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600}
+.b-ok{background:rgba(46,204,113,.12);color:var(--green)}
+.b-err{background:rgba(231,76,60,.12);color:var(--red)}
+.b-wait{background:rgba(107,118,148,.15);color:var(--muted)}
+.b-load{background:rgba(79,142,247,.12);color:var(--accent)}
+
+/* GRID VIEW */
+.grid-view{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.grid-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .15s;position:relative}
+.grid-card:hover{border-color:var(--accent)}
+.grid-img{width:100%;height:140px;object-fit:contain;background:var(--surface2);display:block;padding:8px}
+.grid-img-ph{width:100%;height:140px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:36px;color:var(--border);cursor:pointer}
+.grid-img-ph:hover{color:var(--accent)}
+.grid-body{padding:10px 12px}
+.grid-ref{font-family:'Syne',sans-serif;font-weight:800;font-size:12px;color:var(--accent);margin-bottom:3px}
+.grid-desc{font-size:10px;color:var(--muted);line-height:1.4;height:28px;overflow:hidden}
+.grid-footer{padding:8px 12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.grid-cx input{width:58px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:3px 6px;color:var(--text);font-family:'Syne',sans-serif;font-weight:700;font-size:11px;text-align:center;outline:none}
+.grid-cx input:focus{border-color:var(--accent)}
+.grid-del{background:none;border:none;color:var(--muted);cursor:pointer;padding:3px;border-radius:4px;font-size:13px}
+.grid-del:hover{color:var(--red)}
+
+/* ADD ROW */
+.add-row{display:flex;gap:8px;align-items:center;padding:12px;background:rgba(79,142,247,.04);border-top:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius)}
+.add-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none}
+.add-input:focus{border-color:var(--accent)}
+.add-input::placeholder{color:var(--muted)}
+
+/* RESUMO MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:28px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto}
+.modal h2{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;margin-bottom:16px}
+.modal-close{float:right;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;margin-top:-4px}
+.not-found-list{list-style:none;margin-top:8px}
+.not-found-list li{padding:6px 10px;border-radius:6px;font-size:12px;display:flex;align-items:center;gap:8px}
+.not-found-list li:nth-child(odd){background:var(--surface2)}
+.not-found-list li .ref{font-family:'Syne',sans-serif;font-weight:700;color:var(--red);min-width:80px}
+
+/* BUSCA INDIVIDUAL */
+.search-wrap{display:flex;gap:10px;margin-bottom:20px}
+.search-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .18s}
+.search-input:focus{border-color:var(--accent)}
+.search-input::placeholder{color:var(--muted)}
+.result-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:22px;display:flex;gap:22px;align-items:flex-start;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.result-img-box{width:150px;flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:120px}
+.result-img-box img{width:100%;max-height:150px;object-fit:contain}
+.result-info h2{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;margin-bottom:5px}
+.ref-tag{display:inline-block;background:rgba(79,142,247,.12);color:var(--accent);border-radius:6px;padding:2px 9px;font-size:11px;font-weight:700;margin-bottom:10px}
+.img-url{font-size:10px;color:var(--muted);word-break:break-all;background:var(--bg);padding:7px 10px;border-radius:5px;margin-top:7px}
+.empty{text-align:center;padding:50px 20px;color:var(--muted)}
+.empty .icon{font-size:44px;margin-bottom:12px}
+.empty h3{font-family:'Syne',sans-serif;font-size:15px;color:var(--text);margin-bottom:5px}
+
+/* FILE UPLOAD FOTO */
+.img-upload-overlay{display:none;position:absolute;inset:0;background:rgba(13,15,20,.85);border-radius:5px;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:10px;color:var(--accent);cursor:pointer}
+.td-img:hover .img-upload-overlay{display:flex}
+
+/* SPINNER */
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(79,142,247,.3);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📷</div>
+  <h1>Nova Premier — Buscador de Fotos <span>catalogo.link</span></h1>
+  <div class="header-actions" id="headerActions" style="display:none">
+    <div class="view-toggle">
+      <button class="view-btn active" id="vTable" onclick="setView('table')" title="Tabela">☰</button>
+      <button class="view-btn" id="vGrid" onclick="setView('grid')" title="Grade">⊞</button>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" id="tab-excel" onclick="switchTab('excel')">
+    <div class="dot" style="background:var(--accent)"></div>📂 Importar Planilha
+  </div>
+  <div class="tab" id="tab-busca" onclick="switchTab('busca')">
+    <div class="dot" style="background:var(--accent2)"></div>🔍 Buscar Referência
+  </div>
+</div>
+
+<!-- MODAL RESUMO -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ═══════════════ TAB 1 ═══════════════ -->
+<div id="panel-excel" class="panel active">
+  <div class="card">
+    <div class="card-title">📂 Importe sua planilha</div>
+    <div class="card-sub">Suporta <strong>.xlsx · .xls · .csv</strong> — detecta automaticamente REF, DESCRIÇÃO e CAIXAS/QTD.</div>
+    <div class="drop-zone" id="dropZone">
+      <input type="file" accept=".xlsx,.xls,.csv" onchange="handleFile(this.files[0])">
+      <div class="drop-icon">📊</div>
+      <h3>Arraste o arquivo aqui</h3>
+      <p>ou clique para selecionar</p>
+      <div id="fileBadge" style="display:none"><div class="file-badge">✅ <span id="fileName"></span></div></div>
+    </div>
+  </div>
+
+  <div id="excelSection" style="display:none">
+    <div class="map-info" id="mapInfo"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-val v-blue"   id="sTotal">0</div><div class="stat-lbl">Produtos</div></div>
+      <div class="stat"><div class="stat-val v-green"  id="sOk">0</div><div class="stat-lbl">Com Foto</div></div>
+      <div class="stat"><div class="stat-val v-red"    id="sErr">0</div><div class="stat-lbl">Sem Foto</div></div>
+      <div class="stat"><div class="stat-val v-yellow" id="sPct">0%</div><div class="stat-lbl">Cobertura</div></div>
+      <div class="stat"><div class="stat-val v-purple" id="sCx">0</div><div class="stat-lbl">Total Caixas</div></div>
+    </div>
+
+    <div id="progSection" style="display:none">
+      <div class="prog-wrap"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+      <div class="prog-label" id="progLabel"></div>
+    </div>
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <input class="search-bar" type="text" id="filterInput" placeholder="🔍 Filtrar por referência ou descrição..." oninput="renderTabela()">
+      <select class="filter-sel" id="filterStatus" onchange="renderTabela()">
+        <option value="all">Todos os status</option>
+        <option value="ok">✅ Com foto</option>
+        <option value="err">❌ Sem foto</option>
+        <option value="wait">⏳ Não buscado</option>
+      </select>
+      <button class="btn btn-primary" id="btnBuscar" onclick="buscarTodas()">🔎 Buscar Fotos</button>
+      <button class="btn btn-success" id="btnHtml" onclick="gerarHTML()" style="display:none">🖼️ Exportar HTML</button>
+      <button class="btn btn-outline" onclick="showResumo()" style="display:none" id="btnResumo">📊 Resumo</button>
+    </div>
+
+    <!-- TABLE VIEW -->
+    <div id="viewTable">
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:82px">Foto</th>
+              <th onclick="sortBy('ref')" id="th-ref">REF <span class="sort-icon">↕</span></th>
+              <th onclick="sortBy('desc')" id="th-desc">Descrição <span class="sort-icon">↕</span></th>
+              <th onclick="sortBy('caixas')" id="th-caixas" style="text-align:center">Caixas <span class="sort-icon">↕</span></th>
+              <th onclick="sortBy('status')" id="th-status">Status <span class="sort-icon">↕</span></th>
+              <th style="width:130px">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="prodTable"></tbody>
+        </table>
+        <!-- Adicionar produto -->
+        <div class="add-row">
+          <input class="add-input" type="text" id="addRef" placeholder="Nova REF..." style="width:110px" oninput="this.value=this.value.toUpperCase()">
+          <input class="add-input" type="text" id="addDesc" placeholder="Descrição..." style="flex:1">
+          <input class="add-input" type="text" id="addCx" placeholder="Caixas" style="width:80px">
+          <button class="btn btn-primary" onclick="addProduto()" style="padding:7px 14px">+ Adicionar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRID VIEW -->
+    <div id="viewGrid" style="display:none">
+      <div class="grid-view" id="gridContainer"></div>
+      <div class="add-row" style="margin-top:12px;border-radius:var(--radius);border:1px solid var(--border)">
+        <input class="add-input" type="text" id="addRef2" placeholder="Nova REF..." style="width:110px" oninput="this.value=this.value.toUpperCase()">
+        <input class="add-input" type="text" id="addDesc2" placeholder="Descrição..." style="flex:1">
+        <input class="add-input" type="text" id="addCx2" placeholder="Caixas" style="width:80px">
+        <button class="btn btn-primary" onclick="addProduto2()" style="padding:7px 14px">+ Adicionar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 2 ═══════════════ -->
+<div id="panel-busca" class="panel">
+  <div class="card">
+    <div class="card-title">🔍 Buscar produto por referência</div>
+    <div class="card-sub">Digite o código para buscar a foto no catálogo da Nova Premier. As buscas ficam salvas no histórico da sessão.</div>
+    <div class="search-wrap">
+      <input class="search-input" type="text" id="searchInput" placeholder="ex: GP4036, XH5002, GP5023..."
+        onkeydown="if(event.key==='Enter')buscarRef()"
+        oninput="this.value=this.value.toUpperCase()">
+      <button class="btn btn-primary" id="btnSearch" onclick="buscarRef()">🔍 Buscar</button>
+    </div>
+    <div>
+      <span style="color:var(--muted);font-size:11px;margin-right:8px">Exemplos:</span>
+      <span class="badge b-wait" style="cursor:pointer;margin:2px" onclick="quickSearch('GP4036')">GP4036</span>
+      <span class="badge b-wait" style="cursor:pointer;margin:2px" onclick="quickSearch('GP5023')">GP5023</span>
+      <span class="badge b-wait" style="cursor:pointer;margin:2px" onclick="quickSearch('XH5002')">XH5002</span>
+      <span class="badge b-wait" style="cursor:pointer;margin:2px" onclick="quickSearch('GP2183')">GP2183</span>
+      <span class="badge b-wait" style="cursor:pointer;margin:2px" onclick="quickSearch('GP7011')">GP7011</span>
+      <span class="badge b-wait" style="cursor:pointer;margin:2px" onclick="quickSearch('GP4154')">GP4154</span>
+    </div>
+  </div>
+
+  <div id="searchResult">
+    <div class="empty"><div class="icon">🔎</div><h3>Nenhuma busca ainda</h3><p>Digite uma referência acima e pressione Enter.</p></div>
+  </div>
+
+  <div id="historySection" style="display:none;margin-top:20px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700">Histórico da sessão</div>
+      <button class="btn btn-outline" style="padding:5px 12px;font-size:11px" onclick="clearHistory()">🗑 Limpar</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Foto</th><th>REF</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="histTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<!-- HIDDEN FILE INPUT para foto manual -->
+<input type="file" id="manualImgInput" accept="image/*" style="display:none" onchange="onManualImg(event)">
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  CONFIG & ESTADO
+// ═══════════════════════════════════════════════════════
+const BASE = 'https://novapremier.catalogo.link';
+const PROXIES = [
+  u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+];
+// Variações de slug a tentar
+const SLUG_VARIANTS = ref => {
+  const low = ref.toLowerCase();
+  return [low, low+'-2', low+'-3', low.replace(/^gp/,''), 'gp'+low];
+};
+
+// URLs já confirmadas
+const CACHE_KEY = 'np_img_cache_v2';
+let KNOWN = {};
+try { KNOWN = JSON.parse(localStorage.getItem(CACHE_KEY)||'{}'); } catch(e){ KNOWN={}; }
+
+// URLs fixas conhecidas
+Object.assign(KNOWN,{
+  'GP4036':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4036.jpg',
+  'GP4010':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4010_2.png',
+  'XH5002':'https://novapremier.catalogo.link/wp-content/uploads/2025/12/image.jpg',
+  'GP2183':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/GP2183.jpg',
+  'GP2178':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-54.jpg',
+  'GP4154':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-63.jpg',
+  'GP7011':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP7011.jpg',
+  'GP4035':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4035.png',
+  'GP4009':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4009_2.png',
+  'GP4006':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4006.jpg',
+  'GP60010':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-9.jpg',
+  'GP5015':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5015.jpg',
+  'GP5023':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5023.jpg',
+  'GP5030':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5030.jpg',
+  'GP5024':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5024.jpg',
+  'GP5042':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5042.png',
+  'GP5032':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5032.jpg',
+  'GP5025':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5025.jpg',
+  'GP5019':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5019.png',
+  'GP5040':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5040.png',
+  'GP5043':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5043.jpg',
+  'GP5027':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5027_1.jpg',
+  'GP5028':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5028.jpg',
+  'GP5039':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5039.png',
+  'GP5036':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5036.jpg',
+  'GP5038':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5038.jpg',
+  'GP5041':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5041.png',
+  'GP5021':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5021.jpg',
+  'GP5016':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5016.jpg',
+  'GP5018':'https://novapremier.catalogo.link/wp-content/uploads/2025/07/GP5018.jpg',
+  'GP5035':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5035.jpg',
+  'GP2184':'https://novapremier.catalogo.link/wp-content/uploads/2026/02/GP2184.jpg',
+  'GP2073':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-88.jpg',
+  'GP2222':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-97.jpg',
+  'GP6007':'https://novapremier.catalogo.link/wp-content/uploads/2026/02/GP6007.jpg',
+  'GP4159':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/GP4159.jpg',
+  'GP5029':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP5029.jpg',
+  'GP2042':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2042.jpg',
+  'GP4093':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-29.jpg',
+  'GP4134':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/GP4134.jpeg',
+  'GP4175':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-8.jpg',
+  'GP2168':'https://novapremier.catalogo.link/wp-content/uploads/2026/01/image-88.jpg',
+  // Produtos que o slug é padrão — URL segue padrão GP{cod}.jpg
+  'GP9006':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP9006.jpg',
+  'GP9007':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP9007.jpg',
+  'GP5004':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5004.jpg',
+  'GP5044':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP5044.jpg',
+  'GP60012':'https://novapremier.catalogo.link/wp-content/uploads/2025/03/GP60012.jpg',
+  'GP2049':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2049.jpg',
+  'GP3004':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP3004.jpg',
+  'GP3002':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP3002.jpg',
+  'GP2074':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2074.jpg',
+  'GP2020':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2020.jpg',
+  'GP4064':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4064.jpg',
+  'GP2040':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2040.jpg',
+  'GP2132':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2132.jpg',
+  'GP2099':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2099.jpg',
+  'GP4022':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4022.jpg',
+  'GP2100':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2100.jpg',
+  'GP2098':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2098.jpg',
+  'GP2213':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2213.jpg',
+  'GP4155':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4155.jpg',
+  'GP2108':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2108.jpg',
+  'GP2140':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2140.jpg',
+  'GP2018':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2018.jpg',
+  'GP2067':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2067.jpg',
+  'GP4098':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4098.jpg',
+  'GP2091':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2091.jpg',
+  'GP4027':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP4027.jpg',
+  'GP2177':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP2177.jpg',
+  'GP1000':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/GP1000.jpg',
+  'XH5007':'https://novapremier.catalogo.link/wp-content/uploads/2025/01/XH5007.jpg',
+});
+
+function saveCache(){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify(KNOWN)); }catch(e){} }
+
+// resultado[ref] = { url: string|null, loading: bool, manual: bool }
+let produtos = [], resultado = {}, hist = [], busy = false;
+let sortCol = null, sortDir = 1;
+let currentView = 'table';
+let pendingManualRef = null;
+
+// ═══════════════════════════════════════════════════════
+//  TABS / VIEW
+// ═══════════════════════════════════════════════════════
+function switchTab(t){
+  document.querySelectorAll('.tab,.panel').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('panel-'+t).classList.add('active');
+}
+function setView(v){
+  currentView=v;
+  document.getElementById('vTable').classList.toggle('active',v==='table');
+  document.getElementById('vGrid').classList.toggle('active',v==='grid');
+  document.getElementById('viewTable').style.display=v==='table'?'block':'none';
+  document.getElementById('viewGrid').style.display=v==='grid'?'block':'none';
+  renderTabela();
+}
+
+// ═══════════════════════════════════════════════════════
+//  DROP / UPLOAD
+// ═══════════════════════════════════════════════════════
+const dz=document.getElementById('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0])});
+
+function handleFile(f){
+  if(!f)return;
+  document.getElementById('fileName').textContent=f.name;
+  document.getElementById('fileBadge').style.display='block';
+  const r=new FileReader();
+  r.onload=e=>parseSheet(e.target.result);
+  r.readAsArrayBuffer(f);
+}
+
+function parseSheet(buf){
+  try{
+    const wb=XLSX.read(buf,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const data=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+    if(data.length<2){alert('Planilha vazia!');return;}
+    const hdrs=data[0].map(h=>String(h).toUpperCase().trim());
+    const ri=hdrs.findIndex(h=>h.includes('REF')||h.includes('COD')||h.includes('CÓD'));
+    const di=hdrs.findIndex(h=>h.includes('DESC')||h.includes('PROD')||h.includes('NOME'));
+    const qi=hdrs.findIndex(h=>h.includes('QTD')||h.includes('CAIXA')||h.includes('CX')||h.includes('QUANTIDADE')||h.includes('QUANT'));
+    if(ri<0){alert('Coluna REF não encontrada!');return;}
+    document.getElementById('mapInfo').innerHTML=[
+      `<span>📌 REF → <strong>${hdrs[ri]}</strong></span>`,
+      di>=0?`<span>📝 Descrição → <strong>${hdrs[di]}</strong></span>`:`<span style="color:var(--yellow)">⚠️ Descrição não detectada</span>`,
+      qi>=0?`<span>📦 Caixas → <strong>${hdrs[qi]}</strong></span>`:`<span style="color:var(--yellow)">⚠️ Caixas não detectada — preencha manualmente</span>`,
+      `<span style="color:var(--green);margin-left:auto">💾 Cache: ${Object.keys(KNOWN).length} URLs salvas</span>`,
+    ].join('');
+    produtos=[];resultado={};
+    for(let i=1;i<data.length;i++){
+      const ref=String(data[i][ri]||'').trim().toUpperCase();
+      if(!ref)continue;
+      produtos.push({ref, desc:di>=0?String(data[i][di]||''):'', caixas:qi>=0?String(data[i][qi]||''):''});
+    }
+    renderTabela();
+    document.getElementById('excelSection').style.display='block';
+    document.getElementById('headerActions').style.display='flex';
+    updateStats();
+  }catch(e){alert('Erro ao ler arquivo: '+e.message);}
+}
+
+// ═══════════════════════════════════════════════════════
+//  SORT
+// ═══════════════════════════════════════════════════════
+function sortBy(col){
+  if(sortCol===col) sortDir*=-1; else {sortCol=col;sortDir=1;}
+  document.querySelectorAll('thead th').forEach(th=>th.classList.remove('sorted'));
+  const el=document.getElementById('th-'+col);
+  if(el){
+    el.classList.add('sorted');
+    el.querySelector('.sort-icon').textContent=sortDir===1?'↓':'↑';
+  }
+  renderTabela();
+}
+function getSortedFiltered(){
+  const q=document.getElementById('filterInput')?.value.toLowerCase()||'';
+  const st=document.getElementById('filterStatus')?.value||'all';
+  let list=[...produtos];
+  if(q) list=list.filter(p=>p.ref.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q));
+  if(st==='ok')   list=list.filter(p=>resultado[p.ref]?.url&&!resultado[p.ref]?.loading);
+  if(st==='err')  list=list.filter(p=>resultado[p.ref]&&!resultado[p.ref].url&&!resultado[p.ref].loading);
+  if(st==='wait') list=list.filter(p=>!resultado[p.ref]);
+  if(sortCol){
+    list.sort((a,b)=>{
+      let va,vb;
+      if(sortCol==='ref')   {va=a.ref;vb=b.ref;}
+      else if(sortCol==='desc') {va=a.desc;vb=b.desc;}
+      else if(sortCol==='caixas'){va=Number(a.caixas)||0;vb=Number(b.caixas)||0;return(va-vb)*sortDir;}
+      else if(sortCol==='status'){
+        const rank=r=>!r?0:r.loading?1:r.url?3:2;
+        va=rank(resultado[a.ref]);vb=rank(resultado[b.ref]);return(va-vb)*sortDir;
+      }
+      return va<vb?-sortDir:va>vb?sortDir:0;
+    });
+  }
+  return list;
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER — TABLE
+// ═══════════════════════════════════════════════════════
+function renderTabela(){
+  if(currentView==='grid'){renderGrid();return;}
+  const list=getSortedFiltered();
+  document.getElementById('prodTable').innerHTML=list.map(p=>{
+    const r=resultado[p.ref];
+    const hasUrl=r?.url;
+    const badge=!r?`<span class="badge b-wait">⏳ Aguardando</span>`
+      :r.loading?`<span class="badge b-load"><span class="spinner"></span> Buscando...</span>`
+      :hasUrl?`<span class="badge b-ok">✅ Encontrada</span>`
+      :`<span class="badge b-err">❌ Não encontrada</span>`;
+    const imgEl=hasUrl
+      ?`<div class="td-img" style="position:relative">
+          <img src="${r.url}" alt="${p.ref}" style="width:64px;height:54px;object-fit:contain;border-radius:5px;border:1px solid var(--border);background:var(--surface2)"
+            onerror="this.outerHTML='<div class=\\'no-img\\'  title=\\'Clique para foto manual\\' onclick=\\'openManual(\\'${p.ref}\\')\\'>📷</div>'">
+          <div class="img-upload-overlay" onclick="openManual('${p.ref}')">📁<br>Trocar</div>
+        </div>`
+      :`<td class="td-img"><div class="no-img" title="Clique para foto manual" onclick="openManual('${p.ref}')">📷</div></td>`;
+    return `<tr id="tr-${p.ref.replace(/\W/g,'_')}">
+      ${imgEl.startsWith('<div')?`<td class="td-img" style="position:relative">${imgEl.replace(/^<div[^>]*>/,'').replace(/<\/div>$/,'')}</td>`:imgEl}
+      <td class="td-ref">${p.ref}</td>
+      <td class="td-desc">${p.desc||'—'}</td>
+      <td style="text-align:center"><input class="td-cx" type="text" value="${p.caixas||''}" placeholder="—"
+        onchange="setCaixas('${p.ref}',this.value)"
+        style="width:68px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;color:var(--text);font-family:'Syne',sans-serif;font-weight:700;font-size:12px;text-align:center;outline:none"></td>
+      <td>${badge}</td>
+      <td style="white-space:nowrap;display:flex;gap:4px;align-items:center;padding:8px 6px">
+        <button class="btn btn-outline" style="padding:4px 10px;font-size:11px" onclick="buscarUm('${p.ref}')">🔄</button>
+        ${hasUrl?`<a href="${r.url}" target="_blank" class="btn btn-outline" style="padding:4px 10px;font-size:11px">🔗</a>`:''}
+        <button class="btn btn-ghost" style="padding:4px 8px;font-size:13px" onclick="deletar('${p.ref}')" title="Remover">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER — GRID
+// ═══════════════════════════════════════════════════════
+function renderGrid(){
+  const list=getSortedFiltered();
+  document.getElementById('gridContainer').innerHTML=list.map(p=>{
+    const r=resultado[p.ref];
+    const hasUrl=r?.url;
+    const badge=!r?`<span class="badge b-wait" style="font-size:9px">⏳</span>`
+      :r.loading?`<span class="badge b-load" style="font-size:9px"><span class="spinner"></span></span>`
+      :hasUrl?`<span class="badge b-ok" style="font-size:9px">✅</span>`
+      :`<span class="badge b-err" style="font-size:9px">❌</span>`;
+    const imgEl=hasUrl
+      ?`<img class="grid-img" src="${r.url}" alt="${p.ref}" onerror="this.outerHTML='<div class=\\'grid-img-ph\\' onclick=\\'openManual(\\'${p.ref}\\')\\'>📷</div>'">`
+      :`<div class="grid-img-ph" onclick="openManual('${p.ref}')" title="Clique para foto manual">📷</div>`;
+    return `<div class="grid-card" id="gc-${p.ref.replace(/\W/g,'_')}">
+      ${imgEl}
+      <div class="grid-body">
+        <div class="grid-ref">${p.ref} ${badge}</div>
+        <div class="grid-desc">${p.desc||'—'}</div>
+      </div>
+      <div class="grid-footer">
+        <div class="grid-cx">
+          <input type="text" value="${p.caixas||''}" placeholder="Caixas"
+            onchange="setCaixas('${p.ref}',this.value)">
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-outline" style="padding:3px 8px;font-size:10px" onclick="buscarUm('${p.ref}')">🔄</button>
+          ${hasUrl?`<a href="${r.url}" target="_blank" class="btn btn-outline" style="padding:3px 8px;font-size:10px">🔗</a>`:''}
+          <button class="grid-del" onclick="deletar('${p.ref}')" title="Remover">🗑</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════════════
+function updateStats(){
+  const t=produtos.length;
+  const ok=produtos.filter(p=>resultado[p.ref]?.url&&!resultado[p.ref]?.loading).length;
+  const err=produtos.filter(p=>resultado[p.ref]&&!resultado[p.ref].url&&!resultado[p.ref].loading).length;
+  const totalCx=produtos.reduce((s,p)=>s+(Number(p.caixas)||0),0);
+  document.getElementById('sTotal').textContent=t;
+  document.getElementById('sOk').textContent=ok;
+  document.getElementById('sErr').textContent=err;
+  document.getElementById('sPct').textContent=t?Math.round(ok/t*100)+'%':'0%';
+  document.getElementById('sCx').textContent=totalCx||'—';
+}
+
+// ═══════════════════════════════════════════════════════
+//  EDITAR CAIXAS / DELETAR / ADICIONAR
+// ═══════════════════════════════════════════════════════
+function setCaixas(ref,val){
+  const p=produtos.find(x=>x.ref===ref);
+  if(p){p.caixas=val.trim();updateStats();}
+}
+function deletar(ref){
+  if(!confirm(`Remover ${ref} da lista?`))return;
+  produtos=produtos.filter(p=>p.ref!==ref);
+  delete resultado[ref];
+  renderTabela();updateStats();
+}
+function addProduto(){
+  const ref=document.getElementById('addRef').value.trim().toUpperCase();
+  const desc=document.getElementById('addDesc').value.trim();
+  const cx=document.getElementById('addCx').value.trim();
+  if(!ref){alert('Informe a referência!');return;}
+  if(produtos.find(p=>p.ref===ref)){alert('Referência já existe na lista!');return;}
+  produtos.push({ref,desc,caixas:cx});
+  document.getElementById('addRef').value='';
+  document.getElementById('addDesc').value='';
+  document.getElementById('addCx').value='';
+  renderTabela();updateStats();
+}
+function addProduto2(){
+  document.getElementById('addRef').value=document.getElementById('addRef2').value;
+  document.getElementById('addDesc').value=document.getElementById('addDesc2').value;
+  document.getElementById('addCx').value=document.getElementById('addCx2').value;
+  addProduto();
+  document.getElementById('addRef2').value='';
+  document.getElementById('addDesc2').value='';
+  document.getElementById('addCx2').value='';
+}
+
+// ═══════════════════════════════════════════════════════
+//  FOTO MANUAL
+// ═══════════════════════════════════════════════════════
+function openManual(ref){
+  pendingManualRef=ref;
+  document.getElementById('manualImgInput').click();
+}
+function onManualImg(event){
+  const f=event.target.files[0];
+  if(!f||!pendingManualRef)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    resultado[pendingManualRef]={url:e.target.result,loading:false,manual:true};
+    renderTabela();updateStats();
+  };
+  reader.readAsDataURL(f);
+  event.target.value='';
+}
+
+// ═══════════════════════════════════════════════════════
+//  BUSCAR URL DA IMAGEM — tenta múltiplas variações de slug
+// ═══════════════════════════════════════════════════════
+async function getImgUrl(ref){
+  if(KNOWN[ref])return KNOWN[ref];
+  const slugs=SLUG_VARIANTS(ref);
+  for(const slug of slugs){
+    const page=`${BASE}/${slug}/`;
+    for(const src of[page,...PROXIES.map(fn=>fn(page))]){
+      try{
+        const res=await fetch(src,{signal:AbortSignal.timeout(7000)});
+        if(!res.ok)continue;
+        const html=await res.text();
+        for(const m of[...html.matchAll(/https?:\/\/novapremier\.catalogo\.link\/wp-content\/uploads\/(\d{4}\/\d{2}\/[^"'\s<>]+\.(jpg|jpeg|png|webp))/gi)]){
+          if(!m[0].includes('2023/05/L')&&!m[0].includes('conetiza')){
+            KNOWN[ref]=m[0];saveCache();return m[0];
+          }
+        }
+      }catch(e){}
+    }
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════
+//  BUSCAR UM
+// ═══════════════════════════════════════════════════════
+async function buscarUm(ref){
+  resultado[ref]={url:null,loading:true};
+  renderTabela();
+  const url=await getImgUrl(ref);
+  resultado[ref]={url,loading:false};
+  renderTabela();updateStats();
+}
+
+// ═══════════════════════════════════════════════════════
+//  BUSCAR TODOS
+// ═══════════════════════════════════════════════════════
+async function buscarTodas(){
+  if(busy)return;
+  busy=true;
+  document.getElementById('btnBuscar').disabled=true;
+  document.getElementById('progSection').style.display='block';
+  for(let i=0;i<produtos.length;i++){
+    const p=produtos[i];
+    document.getElementById('progBar').style.width=Math.round(i/produtos.length*100)+'%';
+    document.getElementById('progLabel').textContent=`Buscando ${i+1}/${produtos.length} — ${p.ref}...`;
+    if(resultado[p.ref]?.url)continue;
+    resultado[p.ref]={url:null,loading:true};
+    renderTabela();
+    const url=await getImgUrl(p.ref);
+    resultado[p.ref]={url,loading:false};
+    updateStats();
+  }
+  document.getElementById('progBar').style.width='100%';
+  document.getElementById('progLabel').textContent=`✅ Concluído! ${produtos.length} produtos verificados.`;
+  document.getElementById('btnHtml').style.display='inline-flex';
+  document.getElementById('btnResumo').style.display='inline-flex';
+  document.getElementById('btnBuscar').disabled=false;
+  renderTabela();updateStats();
+  busy=false;
+  showResumo();
+}
+
+// ═══════════════════════════════════════════════════════
+//  RESUMO MODAL
+// ═══════════════════════════════════════════════════════
+function showResumo(){
+  const ok=produtos.filter(p=>resultado[p.ref]?.url).length;
+  const nf=produtos.filter(p=>resultado[p.ref]&&!resultado[p.ref].url&&!resultado[p.ref].loading);
+  document.getElementById('modalTitle').textContent=`📊 Resumo da busca`;
+  document.getElementById('modalBody').innerHTML=`
+    <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+      <div style="background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.3);border-radius:8px;padding:12px 18px;flex:1;text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--green)">${ok}</div>
+        <div style="font-size:11px;color:var(--muted)">Encontradas</div>
+      </div>
+      <div style="background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);border-radius:8px;padding:12px 18px;flex:1;text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--red)">${nf.length}</div>
+        <div style="font-size:11px;color:var(--muted)">Não encontradas</div>
+      </div>
+      <div style="background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);border-radius:8px;padding:12px 18px;flex:1;text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--accent)">${Math.round(ok/Math.max(produtos.length,1)*100)}%</div>
+        <div style="font-size:11px;color:var(--muted)">Cobertura</div>
+      </div>
+    </div>
+    ${nf.length?`
+    <div style="font-family:'Syne',sans-serif;font-size:12px;font-weight:700;margin-bottom:8px;color:var(--red)">Produtos sem foto:</div>
+    <ul class="not-found-list">
+      ${nf.map(p=>`<li>
+        <span class="ref">${p.ref}</span>
+        <span style="color:var(--muted);flex:1">${p.desc||'—'}</span>
+        <button class="btn btn-outline" style="padding:3px 8px;font-size:10px" onclick="openManual('${p.ref}');closeModal()">📁 Foto manual</button>
+      </li>`).join('')}
+    </ul>`:'<p style="color:var(--green);text-align:center;padding:12px;font-weight:600">🎉 Todos os produtos têm foto!</p>'}
+    <p style="font-size:11px;color:var(--muted);margin-top:12px">💾 ${Object.keys(KNOWN).length} URLs salvas no cache do navegador para buscas futuras.</p>`;
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+
+// ═══════════════════════════════════════════════════════
+//  EXPORTAR HTML
+// ═══════════════════════════════════════════════════════
+function gerarHTML(){
+  const rows=produtos.map(p=>{
+    const r=resultado[p.ref];
+    const url=r?.url;
+    const img=url?`<img src="${url}" style="max-width:90px;max-height:75px;object-fit:contain" onerror="this.style.display='none'">`:`<span style="font-size:22px;color:#ccc">📷</span>`;
+    const cx=p.caixas?`<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700">${p.caixas}</span>`:'—';
+    return `<tr>
+      <td style="text-align:center;width:100px;padding:5px">${img}</td>
+      <td style="font-weight:700;font-size:12px;color:#1d4ed8;white-space:nowrap">${p.ref}</td>
+      <td style="font-size:12px;color:#374151">${p.desc}</td>
+      <td style="text-align:center">${cx}</td>
+    </tr>`;
+  }).join('');
+  const totalCx=produtos.reduce((s,p)=>s+(Number(p.caixas)||0),0);
+  const ok=produtos.filter(p=>resultado[p.ref]?.url).length;
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>CARRETA com Fotos</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:0}
+  .top{background:#1e3a8a;color:#fff;padding:16px 24px;display:flex;align-items:center;gap:14px}
+  .top strong{font-size:18px}.top small{display:block;opacity:.7;font-size:11px}
+  .sumario{background:#f0f9ff;border-bottom:1px solid #bae6fd;padding:10px 24px;display:flex;gap:20px;font-size:12px;color:#0369a1;flex-wrap:wrap}
+  .sumario span{display:flex;align-items:center;gap:5px}
+  table{border-collapse:collapse;width:100%}
+  th{background:#1e3a8a;color:#fff;padding:10px 12px;text-align:left;font-size:11px;letter-spacing:.5px}
+  td{border:1px solid #e5e7eb;padding:5px 10px;vertical-align:middle}
+  tr:nth-child(even){background:#f8fafc}
+  tfoot td{background:#f0f9ff;font-weight:700;font-size:12px;color:#1e3a8a}
+  @media print{button{display:none}.top{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body>
+<div class="top">
+  <span style="font-size:26px">📋</span>
+  <div><strong>CARRETA — Lista com Fotos</strong><small>Gerado em ${new Date().toLocaleString('pt-BR')} · ${produtos.length} produtos · ${ok} com foto</small></div>
+  <button onclick="window.print()" style="margin-left:auto;padding:8px 18px;background:#fff;color:#1e3a8a;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:13px">🖨️ Imprimir / PDF</button>
+</div>
+<div class="sumario">
+  <span>📦 <strong>${produtos.length}</strong> produtos</span>
+  <span>📸 <strong>${ok}</strong> com foto</span>
+  <span>🗂️ <strong>${totalCx}</strong> caixas no total</span>
+  <span>✅ <strong>${Math.round(ok/Math.max(produtos.length,1)*100)}%</strong> cobertura</span>
+</div>
+<table>
+  <thead><tr><th>FOTO</th><th>REF</th><th>DESCRIÇÃO</th><th>CAIXAS</th></tr></thead>
+  <tbody>${rows}</tbody>
+  <tfoot><tr><td colspan="3" style="text-align:right;padding:8px 12px">TOTAL DE CAIXAS:</td><td style="text-align:center;padding:8px 12px">${totalCx||'—'}</td></tr></tfoot>
+</table>
+</body></html>`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download='CARRETA_com_fotos.html';a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+//  BUSCA INDIVIDUAL (TAB 2)
+// ═══════════════════════════════════════════════════════
+function quickSearch(ref){document.getElementById('searchInput').value=ref;buscarRef();}
+async function buscarRef(){
+  const ref=document.getElementById('searchInput').value.trim().toUpperCase();
+  if(!ref)return;
+  const btn=document.getElementById('btnSearch');
+  btn.disabled=true;btn.textContent='⏳ Buscando...';
+  document.getElementById('searchResult').innerHTML=`
+    <div class="result-card">
+      <div class="result-img-box" style="flex-direction:column;gap:10px;display:flex;align-items:center;justify-content:center">
+        <div class="spinner" style="width:32px;height:32px;border-width:3px"></div>
+        <div style="font-size:11px;color:var(--muted)">Buscando ${ref}...</div>
+      </div>
+      <div><div class="ref-tag">${ref}</div><p style="color:var(--muted);font-size:12px;margin-top:8px">Consultando catálogo...</p></div>
+    </div>`;
+  const url=await getImgUrl(ref);
+  const rd=document.getElementById('searchResult');
+  if(url){
+    rd.innerHTML=`
+      <div class="result-card">
+        <div class="result-img-box"><img src="${url}" alt="${ref}" onerror="this.outerHTML='<div style=\\'font-size:36px;color:var(--border)\\'>📷</div>'"></div>
+        <div class="result-info">
+          <h2>${ref}</h2>
+          <div class="ref-tag">✅ Foto encontrada</div>
+          <p style="color:var(--muted);font-size:12px;margin-bottom:14px">Imagem localizada no catálogo da Nova Premier.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a href="${url}" target="_blank" class="btn btn-outline" style="font-size:11px;padding:7px 12px">🔗 Ver original</a>
+            <a href="${BASE}/${ref.toLowerCase()}/" target="_blank" class="btn btn-outline" style="font-size:11px;padding:7px 12px">📄 Ver produto</a>
+            <a href="${url}" download="${ref}.jpg" class="btn btn-primary" style="font-size:11px;padding:7px 12px">⬇ Baixar foto</a>
+          </div>
+          <div class="img-url">${url}</div>
+        </div>
+      </div>`;
+    addHist(ref,url,true);
+  }else{
+    rd.innerHTML=`
+      <div class="result-card">
+        <div class="result-img-box" style="font-size:44px;color:var(--border)">📷</div>
+        <div class="result-info">
+          <h2>${ref}</h2>
+          <div class="ref-tag" style="background:rgba(231,76,60,.12);color:var(--red)">❌ Não encontrado</div>
+          <p style="color:var(--muted);font-size:12px;margin:10px 0">Nenhuma foto encontrada. Verifique a referência ou acesse o catálogo.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a href="${BASE}/${ref.toLowerCase()}/" target="_blank" class="btn btn-outline" style="font-size:11px;padding:7px 12px">📄 Ver página</a>
+            <a href="${BASE}" target="_blank" class="btn btn-outline" style="font-size:11px;padding:7px 12px">🌐 Catálogo</a>
+          </div>
+        </div>
+      </div>`;
+    addHist(ref,null,false);
+  }
+  btn.disabled=false;btn.textContent='🔍 Buscar';
+}
+
+// ═══════════════════════════════════════════════════════
+//  HISTÓRICO
+// ═══════════════════════════════════════════════════════
+function addHist(ref,url,found){
+  hist=hist.filter(h=>h.ref!==ref);
+  hist.unshift({ref,url,found});
+  if(hist.length>50)hist.pop();
+  renderHist();
+}
+function renderHist(){
+  if(!hist.length){document.getElementById('historySection').style.display='none';return;}
+  document.getElementById('historySection').style.display='block';
+  document.getElementById('histTable').innerHTML=hist.map(h=>{
+    const img=h.url
+      ?`<img src="${h.url}" style="width:64px;height:54px;object-fit:contain;border-radius:5px;border:1px solid var(--border);background:var(--surface2)" onerror="this.outerHTML='<div class=\\'no-img\\'>📷</div>'">`
+      :`<div class="no-img">📷</div>`;
+    return `<tr>
+      <td class="td-img">${img}</td>
+      <td class="td-ref">${h.ref}</td>
+      <td><span class="badge ${h.found?'b-ok">✅ Encontrada':'b-err">❌ Não encontrada'}</span></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-outline" style="padding:3px 9px;font-size:11px" onclick="quickSearch('${h.ref}')">🔄</button>
+        ${h.url?`<a href="${h.url}" target="_blank" class="btn btn-outline" style="padding:3px 9px;font-size:11px">🔗</a>`:''}
+        ${h.url?`<a href="${h.url}" download="${h.ref}.jpg" class="btn btn-primary" style="padding:3px 9px;font-size:11px">⬇</a>`:''}
+      </td>
+    </tr>`;
+  }).join('');
+}
+function clearHistory(){hist=[];renderHist();}
+</script>
+
+<div id="installBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:14px 20px;z-index:999;align-items:center;gap:12px;box-shadow:0 -4px 20px rgba(0,0,0,.4)">
+  <div class="logo" style="flex-shrink:0">📷</div>
+  <div style="flex:1">
+    <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700">Instalar como app</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px">Adicione à tela inicial para acesso rápido</div>
+  </div>
+  <button onclick="installApp()" class="btn btn-primary" style="padding:9px 16px;font-size:12px;flex-shrink:0">Instalar</button>
+  <button onclick="document.getElementById('installBanner').style.display='none'" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:4px">✕</button>
+</div>
+<script>
+if('serviceWorker'in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js')
+      .then(r=>console.log('SW OK'))
+      .catch(e=>console.log('SW err',e));
+  });
+}
+let _dp=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();_dp=e;
+  setTimeout(()=>{const b=document.getElementById('installBanner');if(b)b.style.display='flex';},3000);
+});
+function installApp(){
+  if(!_dp){alert('No iPhone:\n1. Compartilhar \u2B06\uFE0F\n2. Adicionar \u00E0 Tela de In\u00EDcio\n3. Adicionar');return;}
+  _dp.prompt();
+  _dp.userChoice.then(()=>{_dp=null;const b=document.getElementById('installBanner');if(b)b.style.display='none';});
+}
+window.addEventListener('appinstalled',()=>{_dp=null;const b=document.getElementById('installBanner');if(b)b.style.display='none';});
+</script>
+</body>
+</html>
